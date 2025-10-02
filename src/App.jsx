@@ -1,38 +1,114 @@
-import { useState } from 'react'
-import './App.css'
+  import { Routes, Route, Navigate, NavLink  } from 'react-router-dom'
+  import { useState, createContext, useContext, useEffect } from 'react'
+  import { CartProvider, useCart } from './InCart'
+  import Catalog from './Catalog'
+  import Cart from './Cart'
+  import Profile from './Profile'
+  import './App.css'
 
-function ProductCard({name, price, image}) {
-  const [count, setCount] = useState(0)
-  
-  const AddToCart = () => {
-    setCount(count + 1)
+  const ThemeContext = createContext()
+
+    const useTheme = () => useContext(ThemeContext) 
+
+    const ThemeProvider = ({ children }) => {
+    const [theme, setTheme] = useState('light')
+
+    const toggleTheme = () => {
+      setTheme(prev => prev === 'light' ? 'dark' : 'light')
+    }
+
+    return (
+      <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        {children}
+      </ThemeContext.Provider>
+    )
   }
-  return (
-    <div className="product-card">
-      <img src={image} alt="Заглушка" className="product-image"
-        loading="lazy"
-        decoding="async"/>
-      <h3 className="product-title">{name}</h3>
-      <p className="product-price">{price}</p>
-      <button className="add-to-cart-btn" onClick={AddToCart}> Добавить в корзину {count > 0 && `(${count})`}</button>
-    </div>
-  )
-}
 
-function App() {
-  return (
-    <section className="products-row">
-      <div>
-        <ProductCard name={"Жареные гвозди"} price={"25 рублей за 10 штук"} image={"https://avatars.mds.yandex.net/get-mpic/10815509/2a0000018b38faa93dc88526a2cc41fde5ff/orig"}/>
-      </div>
-      <div>
-        <ProductCard name={"Сливы зелёные"} price={"50 рублей за 2 штук"} image={"https://avatars.mds.yandex.net/i?id=599e6bb4abd3beeffdd4300eaf5a1d7d_l-5340812-images-thumbs&n=13"}/>
-      </div>
-      <div>
-        <ProductCard name={"Селёдка под крэком"} price={"250 рублей"} image={"https://gotovimop.com/wp-content/uploads/2021/12/seledka-pod-shuboj-20-1200x675.jpg"}/>
-      </div>
-    </section>
-  )
-}
 
-export default App;
+  function Nav() {
+    const { getAll } = useCart()
+    const { toggleTheme, theme } = useTheme()
+    
+    return (
+      <nav className="navigation">
+        <div className="nav-container">
+          <NavLink 
+            to="/catalog" 
+            className={({ isActive }) => 
+              `nav-link ${isActive ? 'nav-link-active' : ''}`
+            }
+          >
+            Каталог
+          </NavLink>
+          
+          <NavLink 
+            to="/cart" 
+            className={({ isActive }) => 
+              `nav-link ${isActive ? 'nav-link-active' : ''}`
+            }
+          >
+            Корзина
+            {getAll() > 0 && (
+              <span className="cart-badge">{getAll()}</span>
+            )}
+          </NavLink>
+          
+          <NavLink 
+            to="/profile" 
+            className={({ isActive }) => 
+              `nav-link ${isActive ? 'nav-link-active' : ''}`
+            }
+          >
+            Личный кабинет
+          </NavLink>
+          
+          <button 
+            onClick={toggleTheme}
+            className="theme-toggle-btn"
+          >
+            {theme === 'light' ? '🌙' : '☀️'}
+          </button>
+        </div>
+      </nav>
+    )
+  }
+
+  function AppContent() {
+    const { theme } = useTheme()
+
+     useEffect(() => {
+    if (theme === 'dark') {
+      document.body.classList.add('dark-theme')
+      document.body.classList.remove('light-theme')
+    } else {
+      document.body.classList.add('light-theme')
+      document.body.classList.remove('dark-theme')
+    }
+  }, [theme])
+    
+    return (
+      <div className={`app ${theme}`}>
+        <Nav/>
+        <main className="main-content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/catalog" replace />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/profile" element={<Profile />} />
+          </Routes>
+        </main>
+      </div>
+    )
+  }
+
+  function App() {
+    return (
+      <ThemeProvider>
+        <CartProvider>
+          <AppContent />
+        </CartProvider>
+      </ThemeProvider>
+    )
+  }
+
+    export default App;
